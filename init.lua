@@ -225,14 +225,9 @@ do
   -- vim.keymap.set('n', '<up>', '<cmd>echo "Use k to move!!"<CR>')
   -- vim.keymap.set('n', '<down>', '<cmd>echo "Use j to move!!"<CR>')
 
-  -- Keybinds to make split navigation easier.
-  --  Use CTRL+<hjkl> to switch between windows
-  --
+  -- Split navigation with CTRL+<hjkl> is set up in section 4 (zellij-nav.nvim),
+  -- so the same keys also move between Zellij panes.
   --  See `:help wincmd` for a list of all window commands
-  vim.keymap.set('n', '<C-h>', '<C-w><C-h>', { desc = 'Move focus to the left window' })
-  vim.keymap.set('n', '<C-l>', '<C-w><C-l>', { desc = 'Move focus to the right window' })
-  vim.keymap.set('n', '<C-j>', '<C-w><C-j>', { desc = 'Move focus to the lower window' })
-  vim.keymap.set('n', '<C-k>', '<C-w><C-k>', { desc = 'Move focus to the upper window' })
 
   -- NOTE: Some terminals have colliding keymaps or are not able to send distinct keycodes
   -- vim.keymap.set("n", "<C-S-h>", "<C-w>H", { desc = "Move window to the left" })
@@ -327,7 +322,7 @@ local function gh(repo) return 'https://github.com/' .. repo end
 
 -- ============================================================
 -- SECTION 4: UI / CORE UX PLUGINS
--- guess-indent, which-key, colorscheme, todo-comments, mini modules
+-- guess-indent, zellij-nav, which-key, colorscheme, todo-comments, mini modules
 -- ============================================================
 do
   -- [[ Installing and Configuring Plugins ]]
@@ -345,6 +340,18 @@ do
   -- and then call its `setup()` function to start it with default settings.
   vim.pack.add { gh 'NMAC427/guess-indent.nvim' }
   require('guess-indent').setup {}
+
+  -- Seamless navigation between Neovim windows and Zellij panes.
+  -- CTRL+<hjkl> moves between windows; at the edge of Neovim it moves Zellij's focus instead
+  -- (left/right continue into the neighbouring Zellij tab). Outside Zellij it only moves windows.
+  -- Zellij side: the zellij-autolock plugin locks Zellij while Neovim is focused, so these keys reach us.
+  --  See https://github.com/swaits/zellij-nav.nvim
+  vim.pack.add { gh 'swaits/zellij-nav.nvim' }
+  require('zellij-nav').setup {} -- pass a table: this plugin's setup() errors when called with no argument
+  vim.keymap.set('n', '<C-h>', '<cmd>ZellijNavigateLeftTab<CR>', { desc = 'Move focus to the left window or Zellij pane/tab' })
+  vim.keymap.set('n', '<C-j>', '<cmd>ZellijNavigateDown<CR>', { desc = 'Move focus to the lower window or Zellij pane' })
+  vim.keymap.set('n', '<C-k>', '<cmd>ZellijNavigateUp<CR>', { desc = 'Move focus to the upper window or Zellij pane' })
+  vim.keymap.set('n', '<C-l>', '<cmd>ZellijNavigateRightTab<CR>', { desc = 'Move focus to the right window or Zellij pane/tab' })
 
   -- Useful plugin to show you pending keybinds.
   vim.pack.add { gh 'folke/which-key.nvim' }
