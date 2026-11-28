@@ -825,7 +825,7 @@ do
       -- You can specify filetypes to autoformat on save here:
       local enabled_filetypes = {
         -- lua = true,
-        -- python = true,
+        python = true, -- formatted by the ruff language server (see formatters_by_ft.python below)
       }
       if enabled_filetypes[vim.bo[bufnr].filetype] then
         return { timeout_ms = 500 }
@@ -839,6 +839,10 @@ do
     -- You can also specify external formatters in here.
     formatters_by_ft = {
       -- rust = { 'rustfmt' },
+      -- Python: format through the ruff language server (`ruff server`), not the ruff CLI.
+      -- pyright doesn't format, so ruff is the only LSP client that answers.
+      -- 'prefer' = use only LSP formatting; it reads the project's [tool.ruff] / ruff.toml settings.
+      python = { lsp_format = 'prefer' },
       -- Conform can also run multiple formatters sequentially
       -- python = { "isort", "black" },
       --
