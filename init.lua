@@ -696,7 +696,6 @@ do
   local servers = {
     -- clangd = {},
     -- gopls = {},
-    -- pyright = {},
     -- tsc = {},
     --
     -- Some languages (like rust) have entire language plugins that can be useful:
@@ -704,6 +703,44 @@ do
     --
     -- But for many setups, the LSP (`rust_analyzer`) will work just fine
     -- rust_analyzer = {},
+
+    -- Python type checking, hover, go-to-definition, etc.
+    pyright = {
+      -- WORKAROUND (Neovim 0.12.x): with dynamic registration of pull diagnostics, pyright
+      -- re-registers its diagnostic provider on each startup config reload, and overlapping
+      -- pulls can leave the buffer with an empty result (errors flash, then disappear).
+      -- Turning dynamic registration off makes pyright push diagnostics (publishDiagnostics).
+      --   Issue:    https://github.com/neovim/neovim/issues/42749 (reported fixed in 0.13 nightly)
+      --   Backport: https://github.com/neovim/neovim/pull/42962 (release-0.12; not in 0.12.6, and it
+      --             does not cover pyright, which registers with workspaceDiagnostics = false)
+      -- Remove when on a Neovim release where opening a file in a uv project keeps pyright's
+      -- errors on screen without this block (0.13, or a 0.12.x that fixes #42749): delete it,
+      -- open a .py file in a project with a pyproject.toml several times, and check the errors stay.
+      capabilities = {
+        textDocument = { diagnostic = { dynamicRegistration = false } },
+      },
+      -- Point pyright at the project's uv virtualenv (.venv) so it resolves installed packages.
+      -- Searches from the project root upward (stopping at $HOME), which also covers uv workspaces.
+      -- The venv is read once at server start: after creating it, run `:lsp restart pyright`.
+      before_init = function(_, config)
+        if not config.root_dir then return end -- single-file mode, no project root
+        local venv = vim.fs.find('.venv', { path = config.root_dir, upward = true, type = 'directory', stop = vim.env.HOME })[1]
+        local python = venv and (venv .. '/bin/python')
+        if python and vim.fn.executable(python) == 1 then
+          -- Modify the settings table in place: the LSP client already holds a reference to it
+          config.settings.python = config.settings.python or {}
+          config.settings.python.pythonPath = python
+        end
+      end,
+    },
+
+    -- Python linting and formatting via Ruff's built-in language server (`ruff server`)
+    ruff = {
+      on_init = function(client)
+        -- Disable hover in favor of pyright (Ruff's hover only documents noqa rule codes)
+        client.server_capabilities.hoverProvider = false
+      end,
+    },
 
     stylua = {}, -- Used to format Lua code
 
